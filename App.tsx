@@ -21,6 +21,7 @@ import CallScreen from './src/screens/CallScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
 import HomeScreen from './src/screens/HomeScreen';
+import SquatCounterScreen from './src/screens/SquatCounterScreen';
 import { supabase } from './src/config/supabase';
 import { UserRole } from './src/types';
 
@@ -38,7 +39,7 @@ export default function App() {
   const [showSignUp, setShowSignUp] = useState(false);
   
   // Navigation state
-  const [currentScreen, setCurrentScreen] = useState<'home' | 'agoraLobby' | 'call'>('home');
+  const [currentScreen, setCurrentScreen] = useState<'home' | 'agoraLobby' | 'call' | 'squatCounter'>('home');
   
   // Agora state
   const [joined, setJoined] = useState(false);
@@ -94,11 +95,7 @@ export default function App() {
   };
 
   const handleStartSolo = () => {
-    Alert.alert(
-      'Coming Soon!',
-      'Solo AI workout mode will be available in the next phase. Stay tuned! 🏋️',
-      [{ text: 'OK' }]
-    );
+    setCurrentScreen('squatCounter');
   };
 
   const handleBackToHome = () => {
@@ -273,6 +270,10 @@ export default function App() {
           onStartSolo={handleStartSolo}
           onLogout={handleLogout}
         />
+      )}
+
+      {currentScreen === 'squatCounter' && (
+        <SquatCounterScreen onClose={handleBackToHome} />
       )}
 
       {currentScreen === 'agoraLobby' && !joined && (

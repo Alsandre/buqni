@@ -32,3 +32,10 @@ export interface HomeScreenProps {
   onLogout: () => void;
 }
 
+export interface SquatCounterScreenProps {
+  onClose: () => void;
+}
+
+// Re-export pose types
+export * from './pose';
+

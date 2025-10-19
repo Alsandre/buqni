@@ -39,7 +39,7 @@
 
 	<!-- Permissions -->
 	<key>NSCameraUsageDescription</key>
-	<string>Camera required for video calls.</string>
+	<string>Camera required for video calls and exercise tracking.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Microphone required for calls.</string>
 
