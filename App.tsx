@@ -18,6 +18,9 @@ import {
   RtcConnection,
 } from 'react-native-agora';
 import CallScreen from './src/screens/CallScreen';
+import LoginScreen from './src/screens/LoginScreen';
+import SignUpScreen from './src/screens/SignUpScreen';
+import { supabase } from './src/config/supabase';
 import { UserRole } from './src/types';
 
 // ============== CONFIGURATION ==============
@@ -28,12 +31,58 @@ const TOKEN = ''; // Leave empty for testing (works for 24hrs), use token server
 
 // ============== COMPONENT ==============
 export default function App() {
+  // Auth state
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [showSignUp, setShowSignUp] = useState(false);
+  
+  // Agora state
   const [joined, setJoined] = useState(false);
   const [joining, setJoining] = useState(false);
   const [remoteUid, setRemoteUid] = useState<number>(0);
   const [userRole, setUserRole] = useState<UserRole>('exerciser');
   
   const engineRef = useRef<IRtcEngine | null>(null);
+
+  // Check authentication status on mount
+  useEffect(() => {
+    checkAuth();
+    
+    // Listen for auth state changes
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      setIsAuthenticated(session !== null);
+      if (event === 'SIGNED_IN') {
+        console.log('User signed in');
+      } else if (event === 'SIGNED_OUT') {
+        console.log('User signed out');
+      }
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const checkAuth = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      setIsAuthenticated(session !== null);
+    } catch (error) {
+      console.error('Auth check error:', error);
+    } finally {
+      setIsCheckingAuth(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+      setJoined(false);
+      setRemoteUid(0);
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
 
   // Request permissions on Android
   const requestPermissions = async () => {
@@ -158,6 +207,40 @@ export default function App() {
     }
   };
 
+  // Show loading while checking auth
+  if (isCheckingAuth) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingContainer}>
+          <Text style={styles.loadingText}>Loading...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Show auth screens if not authenticated
+  if (!isAuthenticated) {
+    return (
+      <SafeAreaView style={styles.container}>
+        {showSignUp ? (
+          <SignUpScreen
+            onSignUpSuccess={() => {
+              setShowSignUp(false);
+              // User will be auto-logged in after email verification
+            }}
+            onNavigateToLogin={() => setShowSignUp(false)}
+          />
+        ) : (
+          <LoginScreen
+            onLoginSuccess={() => setIsAuthenticated(true)}
+            onNavigateToSignUp={() => setShowSignUp(true)}
+          />
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  // Main app (after authentication)
   return (
     <SafeAreaView style={styles.container}>
       {!joined ? (
@@ -206,6 +289,11 @@ export default function App() {
           <Text style={styles.instructions}>
             Join the same channel "{CHANNEL_NAME}" from another device
           </Text>
+          
+          {/* Logout Button */}
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+            <Text style={styles.logoutButtonText}>Logout</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <CallScreen
@@ -224,6 +312,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#1a1a1a',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: 18,
+    color: '#fff',
   },
   lobbyContainer: {
     flex: 1,
@@ -286,5 +383,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 16,
     paddingHorizontal: 20,
+  },
+  logoutButton: {
+    marginTop: 24,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    backgroundColor: '#ff4444',
+    borderRadius: 8,
+  },
+  logoutButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
