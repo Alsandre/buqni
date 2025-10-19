@@ -20,6 +20,7 @@ import {
 import CallScreen from './src/screens/CallScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
+import HomeScreen from './src/screens/HomeScreen';
 import { supabase } from './src/config/supabase';
 import { UserRole } from './src/types';
 
@@ -35,6 +36,9 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [showSignUp, setShowSignUp] = useState(false);
+  
+  // Navigation state
+  const [currentScreen, setCurrentScreen] = useState<'home' | 'agoraLobby' | 'call'>('home');
   
   // Agora state
   const [joined, setJoined] = useState(false);
@@ -79,9 +83,28 @@ export default function App() {
       await supabase.auth.signOut();
       setJoined(false);
       setRemoteUid(0);
+      setCurrentScreen('home');
     } catch (error) {
       console.error('Logout error:', error);
     }
+  };
+
+  const handleJoinCall = () => {
+    setCurrentScreen('agoraLobby');
+  };
+
+  const handleStartSolo = () => {
+    Alert.alert(
+      'Coming Soon!',
+      'Solo AI workout mode will be available in the next phase. Stay tuned! 🏋️',
+      [{ text: 'OK' }]
+    );
+  };
+
+  const handleBackToHome = () => {
+    setCurrentScreen('home');
+    setJoined(false);
+    setRemoteUid(0);
   };
 
   // Request permissions on Android
@@ -202,6 +225,7 @@ export default function App() {
       await engineRef.current.leaveChannel();
       setJoined(false);
       setRemoteUid(0);
+      setCurrentScreen('home');
     } catch (error) {
       console.error('Leave error:', error);
     }
@@ -243,8 +267,21 @@ export default function App() {
   // Main app (after authentication)
   return (
     <SafeAreaView style={styles.container}>
-      {!joined ? (
+      {currentScreen === 'home' && (
+        <HomeScreen
+          onJoinCall={handleJoinCall}
+          onStartSolo={handleStartSolo}
+          onLogout={handleLogout}
+        />
+      )}
+
+      {currentScreen === 'agoraLobby' && !joined && (
         <View style={styles.lobbyContainer}>
+          {/* Back Button */}
+          <TouchableOpacity style={styles.backButton} onPress={handleBackToHome}>
+            <Text style={styles.backButtonText}>← Back to Home</Text>
+          </TouchableOpacity>
+
           <Text style={styles.title}>Buqni</Text>
           <Text style={styles.subtitle}>Exercise Together</Text>
           
@@ -289,13 +326,10 @@ export default function App() {
           <Text style={styles.instructions}>
             Join the same channel "{CHANNEL_NAME}" from another device
           </Text>
-          
-          {/* Logout Button */}
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Text style={styles.logoutButtonText}>Logout</Text>
-          </TouchableOpacity>
         </View>
-      ) : (
+      )}
+
+      {joined && (
         <CallScreen
           role={userRole}
           remoteUid={remoteUid}
@@ -384,16 +418,19 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingHorizontal: 20,
   },
-  logoutButton: {
-    marginTop: 24,
-    paddingVertical: 12,
-    paddingHorizontal: 32,
-    backgroundColor: '#ff4444',
+  backButton: {
+    position: 'absolute',
+    top: 20,
+    left: 20,
+    zIndex: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     borderRadius: 8,
   },
-  logoutButtonText: {
+  backButtonText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
 });
